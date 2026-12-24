@@ -1,0 +1,172 @@
+import tarfile
+import os
+from threading import Thread
+from queue import Queue
+import requests
+import pandas as pd
+
+from huggingface_hub import HfApi, hf_hub_url, get_token
+from src.core import thread_start, put, con, q, STOP_EVENT, monitor_stop, get
+from src.storage import download_meta
+from src.network import patchify2d
+import re
+import torch
+import io
+
+# torch.save(
+# {
+#     "latent": latent[i:i+1].clone(),
+#     "meta": {
+#         "filename": filename,
+#         "resolution": f"{H*32}x{W*32}",
+#     },
+# },
+
+class StreamingDownload:
+    def __init__(self, conn):
+        self.tar_q: Queue = Queue()
+        self.conn = conn
+
+    def dup_check(self, filename):
+        result = self.conn.execute(
+            "SELECT count FROM use_record WHERE filename = ?",
+            (filename,)
+        ).fetchone()
+
+        return result is not None and result[0] >= 1
+
+    def open_stream(self, tar: str):
+        url = hf_hub_url(
+            repo_id=con.CACH_REPO_ID,
+            filename=tar,
+            repo_type="dataset",
+        )
+        token = get_token()
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+        r = requests.get(url, headers=headers, stream=True, timeout=(10, 60))
+        r.raise_for_status()
+
+        return r
+
+    def load_metadata(self, tar_name: str) -> pd.DataFrame:
+        stem = os.path.splitext(tar_name)[0]
+        meta_name = f"{stem}.parquet"
+        parquet_path = download_meta(
+            repo_id=con.CLIP_REPO_ID,
+            filename=f"meta/{meta_name}",
+            local_dir=os.path.dirname(con.META_LOCAL_DIR)
+        )
+
+        return pd.read_parquet(parquet_path)
+
+    def build_map(self, df: pd.DataFrame) -> dict:
+        stem = df["filename"].map(lambda x: os.path.splitext(os.path.basename(x))[0])
+        return dict(zip(stem, df["caption"]))
+
+    def mapping(self, caption_map: dict, filename: str) -> str | None:
+        return caption_map.get(os.path.splitext(os.path.basename(filename))[0])
+    
+
+    @monitor_stop(label="stream_one")
+    def stream_one(self) -> bool:
+        ok, tar_name = get(self.tar_q, "tar_q", stall_limit=con.stall_limit)
+        if not ok:
+            return False
+        
+        df = self.load_metadata(tar_name)
+        caption_map = self.build_map(df)
+
+        r = self.open_stream(tar_name)
+        
+        try:
+            r.raw.decode_content = True
+            with tarfile.open(fileobj=r.raw, mode="r|") as tf:
+                for member in tf:
+                    if STOP_EVENT.is_set():
+                        return False
+                    if not member.isfile():
+                        continue
+                    if not member.name.endswith(".pt"):
+                        continue
+
+                    f = tf.extractfile(member)
+                    if f is None:
+                        continue
+
+                    buf = io.BytesIO(f.read())
+                    data = torch.load(buf, map_location="cpu")
+
+                    filename = data["meta"]["filename"]
+
+                    if self.dup_check(filename=filename):
+                        continue
+                    
+                    key = data["meta"]["resolution"]
+                    latent = data["latent"]
+
+                    caption = self.mapping(caption_map=caption_map, filename=filename)
+                    if caption is None:
+                        continue
+
+                    if con.CLIP_NSFW:
+                        age_rating = "R18"
+                    else:
+                        age_rating = "ALL"
+
+                    caption = f"{con.init_prompt}, Age Rating {age_rating} | {caption}"
+
+                    _, H, W = latent.shape
+                    latent = patchify2d(latent)       # B, C, H, W -> B, H*W, C
+
+                    if latent.shape[2] != con.image_channels:
+                        continue
+                    
+                    param = {
+                        "filename" : filename,
+                        "key"      : key,
+                        "latent"    : latent,
+                        "caption"  : caption,
+                        "H"        : H,
+                        "W"        : W
+                    }
+                    if not put(
+                        q.bucket_q[key], 
+                        data=param, 
+                        label=f"bucket_q/{key}",
+                        stall_limit=con.stall_limit
+                    ):
+                        return False
+
+        finally:
+            r.close()
+
+        return True
+
+    def search_tar(self) -> list[str]:
+        files = HfApi().list_repo_files(
+            repo_id=con.CACH_REPO_ID,
+            repo_type="dataset",
+        )
+
+        return sorted(
+            f for f in files
+            if f.endswith(".tar")
+            and (
+                match := re.search(r"_(\d{5})(?:_\d+)?\.tar$", f)
+            )
+            and int(match.group(1)) in con.filter_list
+        )
+    
+    def start(self) -> list[Thread]:
+        tars = self.search_tar()
+        for tar in tars:
+            self.tar_q.put(tar)
+
+        stream_thread = thread_start(
+            target=self.stream_one,
+            chunk=None,
+            number=con.num_streams
+        )
+
+        return stream_thread

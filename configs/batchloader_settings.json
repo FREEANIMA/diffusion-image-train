@@ -1,0 +1,6 @@
+{
+    "num_streams": 12,
+    "batch_q_size": 64,
+    "bucket_q_size": 64,
+    "stall_limit" : 3600
+}

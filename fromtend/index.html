@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train Monitor</title>
+<style>
+:root {
+  --bg: #eef0f2;
+  --panel: #ffffff;
+  --ink: #1d2733;
+  --muted: #6b7785;
+  --line: #d9dee3;
+  --ok: #1f8a70;
+  --warn: #c98a12;
+  --bad: #c43d3d;
+  --accent: #2f5d9e;
+  --accent-soft: #dbe6f4;
+  --log-bg: #1b222b;
+  --log-ink: #d5dbe2;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181d;
+    --panel: #1c2229;
+    --ink: #e3e8ee;
+    --muted: #8b97a4;
+    --line: #2d353e;
+    --ok: #3cb597;
+    --warn: #e0a932;
+    --bad: #e06666;
+    --accent: #7aa7e6;
+    --accent-soft: #263548;
+    --log-bg: #0f1317;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.45 var(--sans); }
+body { padding: 14px; max-width: 1600px; margin: 0 auto; }
+
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+#conn { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); }
+.dot.bad { background: var(--bad); }
+.dot.warn { background: var(--warn); }
+header .spacer { flex: 1; }
+button {
+  font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(1); }
+button.start { background: var(--ok); border-color: var(--ok); color: #fff; }
+button.stop { background: var(--bad); border-color: var(--bad); color: #fff; }
+.ctrl { display: flex; align-items: center; gap: 6px; padding-right: 12px; border-right: 1px solid var(--line); }
+.timer { display: flex; align-items: center; gap: 6px; }
+.timer input {
+  width: 64px; font: inherit; font-family: var(--mono); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; text-align: right;
+}
+.timer input:disabled { opacity: .5; }
+.timer input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#timer-remain { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 64px; }
+#timer-remain.active { color: var(--warn); }
+#run-state { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 56px; }
+#run-state.running { color: var(--ok); }
+#run-state.stopped { color: var(--bad); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.panel.plain { background: transparent; border-color: transparent; }
+.panel > h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
+.panel > h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+h3 { font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+h3:first-of-type { margin-top: 0; }
+
+.r1 { grid-column: span 12; }
+.r2a { grid-column: span 4; }
+.r2b { grid-column: span 4; }
+.r2c { grid-column: span 4; }
+.r3 { grid-column: span 6; } 
+.r4 { grid-column: span 12; }
+@media (max-width: 1000px) {
+  .r2a, .r2b, .r2c { grid-column: span 12; }
+  .r3 { grid-column: span 6; }  /* 2 x 2 */
+}
+@media (max-width: 600px) {
+  .r3 { grid-column: span 12; }
+}
+
+/* queues 아래 절반: 다음 저장까지 남은 시간 */
+.save {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+}
+.save h3 { margin: 0; }
+#save-remain { font-family: var(--mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+#save-remain.saving { color: var(--warn); }
+#save-remain.idle { color: var(--muted); }
+
+#save-bar { margin-top: 8px; }
+#save-bar[hidden] { display: none; }
+#save-bar > i { transition: width .4s; }
+#file-bar { margin-top: 6px; }
+#file-bar[hidden] { display: none; }
+#file-bar > i { transition: width .4s; background: var(--ok); }
+#save-stage { color: var(--muted); font: 11px var(--mono); margin-top: 4px; }
+#save-stage:empty { display: none; }
+#save-size { color: var(--muted); font: 11px var(--mono); margin-top: 2px; }
+#save-size:empty { display: none; }
+
+/* system */
+.sys { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.sys .grp { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.sys .grp > b { font: 600 12px var(--mono); }
+.sys .m { display: flex; align-items: center; gap: 6px; font: 12px var(--mono); }
+.sys .m .k { color: var(--muted); }
+.sys .m .v { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.sys .m .bar { width: 70px; }
+.sys .m .v.warn { color: var(--warn); }
+.sys .m .v.bad { color: var(--bad); }
+
+/* threads */
+#threads { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: flex; align-items: center; gap: 6px; padding: 3px 9px;
+  border: 1px solid var(--line); border-radius: 4px; font-family: var(--mono); font-size: 12px;
+}
+.chip.dead { border-color: var(--bad); color: var(--bad); }
+
+/* key-value rows */
+.rows { display: flex; flex-direction: column; gap: 5px; }
+.row { display: grid; grid-template-columns: minmax(80px, 38%) 1fr auto; align-items: center; gap: 8px; }
+.row .k { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .v { font-family: var(--mono); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--accent-soft); border-radius: 2px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
+.bar > i.warn { background: var(--warn); }
+.bar > i.bad { background: var(--bad); }
+.kv { display: grid; grid-template-columns: minmax(80px, 40%) 1fr; gap: 3px 10px; }
+.kv .k { color: var(--muted); font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.kv .v { font-family: var(--mono); font-size: 12px; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+
+/* queue pairs */
+.qrow { display: grid; grid-template-columns: minmax(80px, 28%) 1fr 1fr; gap: 8px; align-items: center; }
+.qrow .qh { color: var(--muted); font-size: 11px; }
+.qcell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.qcell .bar { flex: 1; min-width: 16px; }
+.qcell span { font-family: var(--mono); font-size: 12px; min-width: 28px; text-align: right; }
+/* 마지막 성공 후 경과 시간 */
+.qcell .ago {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  min-width: 48px; text-align: right; font-variant-numeric: tabular-nums;
+}
+.qcell .ago.warn { color: var(--warn); }
+.qcell .ago.bad { color: var(--bad); }
+#q-note { color: var(--muted); font-size: 11px; margin-top: 8px; }
+
+/* charts */
+canvas { width: 100%; height: 200px; display: block; }
+.legend { display: flex; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+/* log */
+#log {
+  background: var(--log-bg); color: var(--log-ink); font: 12px/1.5 var(--mono);
+  height: 220px; overflow: auto; padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; word-break: break-all;
+}
+#log .ln.err { color: #ff8585; }
+#log .ln.warn { color: #f0c36a; }
+.empty { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Train Monitor</h1>
+  <div id="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">연결 중</span></div>
+  <span class="spacer"></span>
+  <div class="ctrl" role="group" aria-label="학습 제어">
+    <span id="run-state">-</span>
+    <button id="btn-start" class="start" type="button">시작</button>
+    <button id="btn-stop" class="stop" type="button">정지</button>
+  </div>
+  <div class="timer" role="group" aria-label="종료 타이머">
+    <label for="timer-min">종료 타이머</label>
+    <input id="timer-min" type="number" min="1" step="1" placeholder="60" inputmode="numeric">
+    <span>분 뒤</span>
+    <span id="timer-remain">-</span>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- 0행: system (배경 투명) -->
+  <section class="panel plain r1">
+    <h2>System <small id="sys-sum"></small></h2>
+    <div id="sys" class="sys"><span class="empty">데이터 없음</span></div>
+  </section>
+
+  <!-- 1행: threads -->
+  <section class="panel r1">
+    <h2>Threads <small id="threads-sum"></small></h2>
+    <div id="threads"><span class="empty">등록된 thread 없음</span></div>
+  </section>
+
+  <!-- 2행 왼쪽: queues (위) + 다음 저장까지 남은 시간 (아래) -->
+  <section class="panel r2a">
+    <h2>Queues <small>get / put 대기 수 · 마지막 성공 후 경과</small></h2>
+    <div class="qrow"><span></span><span class="qh">get</span><span class="qh">put</span></div>
+    <div class="rows" id="queues"><span class="empty">큐 데이터 없음</span></div>
+    <div id="q-note">get이 계속 0이면 소비 쪽이 굶는 중, put이 계속 높으면 소비가 느린 중입니다. 오른쪽 시간은 마지막 성공 후 경과 시간(30초↑ 주황, 120초↑ 빨강)입니다.</div>
+    <div class="save">
+      <h3>다음 저장까지</h3>
+      <span id="save-remain" class="idle">-</span>
+    </div>
+    <div id="save-bar" class="bar" hidden><i></i></div>
+    <div id="save-stage"></div>
+    <div id="file-bar" class="bar" hidden><i></i></div>
+    <div id="save-size"></div>
+  </section>
+
+  <!-- 2행 중앙: vram + timings -->
+  <section class="panel r2b">
+    <h2>Stage cost</h2>
+    <h3>VRAM <small id="vram-unit">peak (+extra), GB</small></h3>
+    <div class="rows" id="vram"><span class="empty">데이터 없음</span></div>
+    <h3>Timings <small id="timing-unit">초</small></h3>
+    <div class="rows" id="timings"><span class="empty">데이터 없음</span></div>
+  </section>
+
+  <!-- 2행 오른쪽: train_state -->
+  <section class="panel r2c">
+    <h2>Train input</h2>
+    <div class="kv" id="train-state"><span class="empty">데이터 없음</span></div>
+  </section>
+
+  <!-- 3행: sigma schedule | image loss -->
+  <section class="panel r3">
+    <h2>Sigma schedule <small id="sched-meta"></small></h2>
+    <canvas id="cv-sigma-hist" aria-label="sigma 분포 히스토그램"></canvas>
+    <div class="legend"><span>x: sigma</span><span>y: 샘플 수</span></div>
+  </section>
+
+  <section class="panel r3">
+    <h2>Image loss <small id="image-meta"></small></h2>
+    <canvas id="cv-image-loss" aria-label="sigma별 image loss"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--accent);opacity:.5"></i>sample</span>
+      <span><i style="background:var(--warn)"></i>rolling mean</span>
+    </div>
+  </section>
+
+  <!-- 4행: log -->
+  <section class="panel r4">
+    <h2>Log <small id="log-meta"></small></h2>
+    <div id="log"></div>
+  </section>
+
+</main>
+
+<script src="scripts.js"></script>
+</body>
+</html>

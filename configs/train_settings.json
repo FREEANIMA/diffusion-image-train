@@ -1,0 +1,23 @@
+{
+    "batch_size" : 2,
+    "accum_batch" : 8,
+    "weight_decay": 0.01,
+    "lr": 1e-4,
+    
+    "drop_prob": 0.05,
+    "use_amp" : true,
+    "use_compile" : false,
+    "use_checkpoint" : false,
+    "dynamic" : false,
+    "device" : "cuda",
+    "dtype" : "bfloat16",
+    "enabled" : true,
+    
+    "forward_vram_check_use": true,
+    "backward_vram_check_use": true,
+    "optimizer_vram_check_use": true, 
+    "ema_optimizer_vram_check_use": true,
+    "model_save_time" : 7200,
+
+    "ema_model_save": false
+}

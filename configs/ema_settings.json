@@ -1,0 +1,5 @@
+{
+    "ema_decay": 0.9999,
+    "ema_warmup_steps": 20000,
+    "ema_update": 1000
+}

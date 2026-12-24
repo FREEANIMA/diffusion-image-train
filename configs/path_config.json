@@ -1,0 +1,16 @@
+{
+    "MODEL_FILENAME" : "model.pt",
+    "EMA_FILENAME" : "ema_model.pt",
+    "SAFETENSORS_NAME" : "ema_model.safetensors",
+
+    "CKPT_REPO_ID" : "honghong3/TEXT2IMAGE",
+    "CACH_REPO_ID" : "honghong3/IMAGE_CACH_NSFW",
+    "META_REPO_ID" : "honghong3/IMAGE_NSFW",
+    "LOG_REPO_ID"  : "honghong3/IMAGE_TRAIN_RECORD_DATA",
+
+    "LOG_DIR" : "log",
+    "META_LOCAL_DIR" : "meta",
+    "CKPT_LOCAL_DIR" : "ckpt",
+    "ERROR_REPORT" : "error",
+    "EXTERNAL_WEIGHTS_DIR" : "external_weights"
+}

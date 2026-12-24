@@ -1,0 +1,13 @@
+{
+    "hidden_size": 2048,
+    "nhead": 32,
+    "num_layers": 20,
+    "text_encoder_hidden_size": 2048,
+    "sigma_emb_hz": 10000,
+    "rope_hz": 2000,
+    "sigma_scale": 1000,
+    "image_channels": 32,
+    "pos_scale": 1,
+    "head_dim_h" : 32,
+    "head_dim_w" : 32 
+}
