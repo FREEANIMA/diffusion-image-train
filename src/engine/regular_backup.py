@@ -2,6 +2,9 @@ import os
 import gc
 import time
 
+import shutil
+import tempfile
+
 from src.core import log, thread_start, con, monitor_error, STOP_EVENT, monitor
 from src.storage import (snapshot_checkpoint, model_save, upload_model, upload_meta,
                          convert_ema_to_safetensors, SaveDeadlineExceeded)
@@ -67,6 +70,9 @@ class RegularBackup:
                 ema_model_save=ema_model_save,
             )
 
+        self.upload_record()
+        log("record data completed" if ok else "record data failed")
+
         # ── 로컬 저장: 마감을 넘기면 raise -> 업로드 없이 다음 저장 대기 ──
         try:
             model_path, ema_model_path = model_save(
@@ -126,16 +132,17 @@ class RegularBackup:
         log("upload " + " ".join(f"{k.removeprefix('upload ')}={v}" for k, v in results.items()))
         log("model_upload completed" if ok else "model_upload failed")
 
-        self.upload_record()
-        log("record data completed" if ok else "record data failed")
-
         return ok
 
     def upload_record(self):
-        upload_meta(
-            repo_id=con.LOG_REPO_ID,
-            path=self.record_path,
-        )
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = os.path.join(tmp_dir, os.path.basename(self.record_path))
+            shutil.copy2(self.record_path, tmp_path)
+
+            upload_meta(
+                repo_id=con.LOG_REPO_ID,
+                path=tmp_path,
+            )
 
     def backup_start(self):
         interval = con.model_save_time
