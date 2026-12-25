@@ -153,7 +153,7 @@ class StreamingDownload:
             f for f in files
             if f.endswith(".tar")
             and (
-                match := re.search(r"_(\d{6})(?:_\d+)?\.tar$", f)
+                match := re.search(r"_(\d{6})\.tar$", f)
             )
             and int(match.group(1)) in con.filter_list
         )
