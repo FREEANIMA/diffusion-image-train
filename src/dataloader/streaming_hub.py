@@ -6,7 +6,7 @@ import requests
 import pandas as pd
 
 from huggingface_hub import HfApi, hf_hub_url, get_token
-from src.core import thread_start, put, con, q, STOP_EVENT, monitor_stop, get
+from src.core import thread_start, put, con, q, STOP_EVENT, monitor_stop, get, log
 from src.storage import download_meta
 from src.network import patchify2d
 import re
