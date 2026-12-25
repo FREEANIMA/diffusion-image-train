@@ -25,6 +25,17 @@ The project focuses on implementing the core components of a diffusion model, in
 
 ```text
 diffusion-image-train/
+├── configs
+│   ├── batchloader_settings.json
+│   ├── caption_settings.json
+│   ├── ema_settings.json
+│   ├── finetuning_setting.json
+│   ├── latent_state.json
+│   ├── model_settings.json
+│   ├── path_config.json
+│   ├── sigma_settings.json
+│   ├── train_settings.json
+│   └── validation_settings.json
 ├── src/
 │   ├── engine/
 │   │   ├── __init__.py
@@ -56,6 +67,31 @@ diffusion-image-train/
 ```
 
 ---
+
+## Configuration
+
+Most training and model parameters can be customized through the JSON configuration files located in the `configs/` directory.
+
+This allows users to adjust various settings without directly modifying the source code.
+
+Available configuration categories include:
+
+| Configuration | Description |
+|---|---|
+| `batchloader_settings.json` | Batch loading and dataset settings |
+| `caption_settings.json` | Caption and text processing settings |
+| `ema_settings.json` | Exponential Moving Average settings |
+| `finetuning_setting.json` | Fine-tuning parameters |
+| `latent_state.json` | Latent representation settings |
+| `model_settings.json` | Model architecture and hyperparameters |
+| `path_config.json` | Dataset, checkpoint, and directory paths |
+| `sigma_settings.json` | Noise and sigma scheduling parameters |
+| `train_settings.json` | Training parameters and optimization settings |
+| `validation_settings.json` | Validation and evaluation settings |
+
+You can customize various parameters, including model dimensions, training batch size, learning rate, EMA, noise scheduling, dataset paths, and validation options, depending on the available configuration fields.
+
+**No need to modify the source code for most configuration changes.**
 
 ## Core Components
 
