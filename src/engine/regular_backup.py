@@ -2,7 +2,7 @@ import os
 import gc
 import time
 
-import shutil
+import sqlite3
 import tempfile
 
 from src.core import log, thread_start, con, monitor_error, STOP_EVENT, monitor
