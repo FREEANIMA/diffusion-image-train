@@ -32,11 +32,3 @@ BUCKETS = {
     "2688x1536": (2688, 1536),
     "1536x2688": (1536, 2688),
 }
-
-COLUMNS = {
-    "id": "string",
-    "nsfw": "bool",
-    "caption": "string",
-    "is_training": "bool",
-}
-
