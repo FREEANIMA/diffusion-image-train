@@ -80,6 +80,8 @@ class PathConfig:
     META_REPO_ID: str
     LOG_REPO_ID: str
 
+    IMAGE_NSFW:bool
+    
     # FILE NAME
     MODEL_FILENAME: str
     EMA_FILENAME: str

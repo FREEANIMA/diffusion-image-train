@@ -7,6 +7,7 @@
     "CACH_REPO_ID" : "honghong3/IMAGE_CACH_NSFW",
     "META_REPO_ID" : "honghong3/IMAGE_NSFW",
     "LOG_REPO_ID"  : "honghong3/IMAGE_TRAIN_RECORD_DATA",
+    "IMAGE_NSFW"   : true,
 
     "LOG_DIR" : "log",
     "META_LOCAL_DIR" : "meta",

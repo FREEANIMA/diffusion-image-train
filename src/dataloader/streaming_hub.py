@@ -109,7 +109,7 @@ class StreamingDownload:
                     if caption is None:
                         continue
 
-                    if con.CLIP_NSFW:
+                    if con.IMAGE_NSFW:
                         age_rating = "R18"
                     else:
                         age_rating = "ALL"
