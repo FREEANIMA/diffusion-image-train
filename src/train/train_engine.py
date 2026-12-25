@@ -9,11 +9,12 @@ from .train_one_step import optimizer_step, ema_optimizer_step, train_one_step
 from contextlib import nullcontext
 
 class TrainEngine:
-    def __init__(self, model_state:ModelState, external_model:ExternalModel, validation:ImageSampling, save_lock):
+    def __init__(self, model_state:ModelState, external_model:ExternalModel, validation:ImageSampling, save_lock, conn):
         self.model_state = model_state
 
         self.external_model = external_model
         self.sample_count  = 0
+        self.conn = conn
 
         self.model_state.optimizer.zero_grad(set_to_none=True)
         self.save_lock = save_lock
@@ -24,7 +25,17 @@ class TrainEngine:
         self._step_i = 0
         self._warmup = 3
         self._ema_dt = None
-        
+
+    def update_sql(self, filenames: list[str]):
+        self.conn.executemany("""
+            INSERT INTO use_record (filename, count)
+            VALUES (?, 1)
+            ON CONFLICT(filename)
+            DO UPDATE SET count = count + 1
+        """, [(filename,) for filename in filenames])
+
+        self.conn.commit()
+
     @train_profiled("external", vram=False)
     def input_setting(self, batch) -> tuple[TrainInput, SamplingInput, list[str]]:
         image :torch.Tensor = batch["image"].to(device=con.device, dtype=con.torch_dtype, non_blocking=True)
@@ -118,6 +129,8 @@ class TrainEngine:
             else:
                 log(f"{self.model_state.accum_step} : grad_norm Nan")
 
+            self.update_sql(filename)
+            
         return True
     
     @monitor_stop("train_run")
@@ -170,6 +183,7 @@ class TrainEngine:
                 f"(avg={self._ema_dt:.2f}s) "
                 f"qsize={q.batch_q.qsize()}"
             )
+
         return True
     
     def start(self):
