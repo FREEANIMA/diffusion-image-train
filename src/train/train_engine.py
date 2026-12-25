@@ -70,6 +70,8 @@ class TrainEngine:
     @train_profiled("total", vram=False)
     def run_train(self, batch) -> bool:
         train_input, validation_input, filename = self.input_setting(batch)
+
+        print("1")
         
         N = train_input.H * train_input.W
         monitor.train_state["image"]     = train_input.image.shape
