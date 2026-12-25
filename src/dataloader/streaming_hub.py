@@ -12,6 +12,8 @@ from src.network import patchify2d
 import re
 import torch
 import io
+import json
+import random
 
 # torch.save(
 # {
@@ -66,7 +68,23 @@ class StreamingDownload:
         return dict(zip(stem, df["caption"]))
 
     def mapping(self, caption_map: dict, filename: str) -> str | None:
-        return caption_map.get(os.path.splitext(os.path.basename(filename))[0])
+        stem = os.path.splitext(os.path.basename(filename))[0]
+        raw = caption_map.get(stem)
+        if not isinstance(raw, str):   # 없음, NaN
+            return None
+
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            print(f"[skip] caption parse 실패: {stem}")
+            return None
+
+        if not isinstance(data, dict):
+            return None
+
+        choices = [data[k] for k in ("short", "medium", "long") if data.get(k)]
+
+        return random.choice(choices) if choices else None
     
     @monitor_stop(label="stream_one")
     def stream_one(self) -> bool:
