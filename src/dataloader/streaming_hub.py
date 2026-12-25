@@ -116,7 +116,9 @@ class StreamingDownload:
                     data = torch.load(buf, map_location="cpu")
 
                     filename = data["meta"]["filename"]
-
+                    n = self.conn.execute("SELECT COUNT(*) FROM use_record").fetchone()[0]
+                    print("check:", repr(filename), "rows=", n, "dup=", self.dup_check(filename), flush=True)
+                    
                     if self.dup_check(filename=filename):
                         log(f"dup: {filename}")
                         continue
