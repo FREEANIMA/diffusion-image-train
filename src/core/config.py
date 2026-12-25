@@ -82,6 +82,7 @@ class PathConfig:
     # FILE NAME
     MODEL_FILENAME: str
     EMA_FILENAME: str
+    CAPTION_META_DATA_LIST:list
     SAFETENSORS_NAME: str
 
     # DIR
