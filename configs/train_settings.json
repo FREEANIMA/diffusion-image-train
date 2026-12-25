@@ -19,5 +19,7 @@
     "ema_optimizer_vram_check_use": true,
     "model_save_time" : 7200,
 
-    "ema_model_save": false
+    "ema_model_save": false,
+    "overfit_filename" : "1235267.jpg",
+    "ovefit" : false
 }
