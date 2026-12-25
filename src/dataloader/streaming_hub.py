@@ -30,6 +30,7 @@ class StreamingDownload:
         self.conn = conn
 
     def dup_check(self, filename):
+        log(filename)
         result = self.conn.execute(
             "SELECT count FROM use_record WHERE filename = ?",
             (filename,)
