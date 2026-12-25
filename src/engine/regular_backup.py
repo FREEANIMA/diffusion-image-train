@@ -128,17 +128,19 @@ class RegularBackup:
 
     def backup_start(self):
         interval = con.model_save_time
-        # interval이 마진보다 짧으면 마감 기능을 끈다 (시작도 전에 취소되는 것 방지)
         use_deadline = interval > self.CANCEL_MARGIN
         next_t = time.time() + interval
 
         while not STOP_EVENT.is_set():
             monitor.saving = False
+            
             monitor.next_save_at = next_t
+            while not STOP_EVENT.is_set() and time.time() < next_t:
+                time.sleep(1)
 
-            if STOP_EVENT.wait(timeout=max(0.0, next_t - time.time())):
+            if STOP_EVENT.is_set():
                 monitor.next_save_at = None
-                continue
+                break
 
             # 저장 시작 시점 기준으로 다음 예약 -> 저장 중에도 카운트다운 계속 진행
             next_t = time.time() + interval
