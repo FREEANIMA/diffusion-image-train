@@ -57,6 +57,7 @@ class StreamingDownload:
             filename=f"meta/{meta_name}",
             local_dir=os.path.dirname(con.META_LOCAL_DIR)
         )
+        print(parquet_path)
 
         return pd.read_parquet(parquet_path)
 
