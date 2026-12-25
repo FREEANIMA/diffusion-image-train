@@ -119,7 +119,7 @@ class StreamingDownload:
                     _, _, H, W = latent.shape
                     latent = patchify2d(latent)       # B, C, H, W -> B, H*W, C
 
-                    if latent.shape[2] != con.image_channels:
+                    if latent.shape[1] != con.image_channels:
                         continue
                     
                     param = {
