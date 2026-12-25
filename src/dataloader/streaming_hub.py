@@ -67,7 +67,6 @@ class StreamingDownload:
     def mapping(self, caption_map: dict, filename: str) -> str | None:
         return caption_map.get(os.path.splitext(os.path.basename(filename))[0])
     
-
     @monitor_stop(label="stream_one")
     def stream_one(self) -> bool:
         ok, tar_name = get(self.tar_q, "tar_q", stall_limit=con.stall_limit)
@@ -160,9 +159,11 @@ class StreamingDownload:
     
     def start(self) -> list[Thread]:
         tars = self.search_tar()
+        print(tars)
         for tar in tars:
             self.tar_q.put(tar)
 
+    
         stream_thread = thread_start(
             target=self.stream_one,
             chunk=None,
