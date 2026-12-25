@@ -53,7 +53,7 @@ class StreamingDownload:
         stem = os.path.splitext(tar_name)[0]
         meta_name = f"{stem}.parquet"
         parquet_path = download_meta(
-            repo_id=con.CLIP_REPO_ID,
+            repo_id=con.META_REPO_ID,
             filename=f"meta/{meta_name}",
             local_dir=os.path.dirname(con.META_LOCAL_DIR)
         )
