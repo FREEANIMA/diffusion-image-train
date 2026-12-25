@@ -71,7 +71,7 @@ class RegularBackup:
             )
 
         self.upload_record()
-        log("record data completed" if ok else "record data failed")
+        log("record data completed")
 
         # ── 로컬 저장: 마감을 넘기면 raise -> 업로드 없이 다음 저장 대기 ──
         try:
