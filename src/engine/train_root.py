@@ -105,7 +105,7 @@ class TrainRoot:
 
         upload_meta(
             repo_id=con.LOG_REPO_ID,
-            local_path=self.record_path,
+            path=self.record_path,
         )
 
     def start(self) -> None:
