@@ -144,7 +144,7 @@ class StreamingDownload:
                         "filename" : filename,
                         "key"      : key,
                         "latent"    : latent,
-                        "caption"  : caption,
+                        "prompt"  : caption,
                         "H"        : H,
                         "W"        : W
                     }
