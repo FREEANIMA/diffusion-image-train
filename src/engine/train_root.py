@@ -24,11 +24,14 @@ class TrainRoot:
                 
         log("_build success")
 
-        self.record_path = download_meta(
-            repo_id=con.LOG_REPO_ID,
-            filename="use_record.db",
-            local_dir=con.LOG_DIR,
-        )
+        self.record_path = os.path.join(con.LOG_DIR, "use_record.db")
+
+        if not os.path.exists(self.record_path):
+            self.record_path = download_meta(
+                repo_id=con.LOG_REPO_ID,
+                filename="use_record.db",
+                local_dir=con.LOG_DIR,
+            )
 
         if self.record_path is None:
             self.record_path = os.path.join(con.LOG_DIR, "use_record.db")

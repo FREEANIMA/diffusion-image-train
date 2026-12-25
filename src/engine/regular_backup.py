@@ -137,7 +137,14 @@ class RegularBackup:
     def upload_record(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = os.path.join(tmp_dir, os.path.basename(self.record_path))
-            shutil.copy2(self.record_path, tmp_path)
+
+            src = sqlite3.connect(self.record_path, timeout=30)
+            dst = sqlite3.connect(tmp_path)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+                src.close()
 
             upload_meta(
                 repo_id=con.LOG_REPO_ID,
