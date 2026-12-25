@@ -1,6 +1,6 @@
 {
     "cfg_scale" : 1.0,
     "sample_steps" : 100,
-    "validation_every" : 1000,
+    "validation_every" : 10,
     "upload" : true
 }
