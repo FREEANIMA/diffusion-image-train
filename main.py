@@ -1,4 +1,3 @@
-
 import os
 import logging
 import warnings
@@ -30,4 +29,4 @@ if __name__ == "__main__":
     try:
         run()
     finally:
-        STOP_EVENT.set()   # uvicorn이 끝난 뒤 학습 스레드들에게 종료 신호
+        STOP_EVENT.set()
