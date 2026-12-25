@@ -46,6 +46,7 @@ class TrainSettings:
     ema_model_save: int
     overfit:bool
     overfit_filename:str
+    filter_list:list
     
 @dataclass(kw_only=True)
 class LatentInit:

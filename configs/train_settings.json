@@ -21,5 +21,7 @@
 
     "ema_model_save": false,
     "overfit_filename" : "1235267.jpg",
-    "overfit" : false
+    "overfit" : false,
+
+    "filter_list" : [1]
 }
