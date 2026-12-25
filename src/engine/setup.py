@@ -41,6 +41,7 @@ def setup() -> ModelState:
         pos_scale=con.pos_scale,
         head_dim_h=con.head_dim_h,
         head_dim_w=con.head_dim_w,
+        image_channels=con.image_channels
     ).to(device=con.device, dtype=con.torch_dtype)
 
     if is_main_process():
