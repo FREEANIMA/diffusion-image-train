@@ -105,7 +105,6 @@ class TrainRoot:
 
         upload_meta(
             repo_id=con.LOG_REPO_ID,
-            filename="use_record.db",
             local_path=self.record_path,
         )
 

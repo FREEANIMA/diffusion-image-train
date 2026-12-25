@@ -101,10 +101,10 @@ def snapshot_checkpoint(model: Model, ema, accum_step, optimizer,
         "sigma_emb_hz": con.sigma_emb_hz,
         "rope_hz": con.rope_hz,
         "sigma_scale": con.sigma_scale,
-        "video_pos_scale": con.video_pos_scale,
-        "audio_pos_scale": con.audio_pos_scale,
-        "video_channels": con.video_channels,
-        "audio_channels": con.audio_channels,
+        "pos_scale": con.pos_scale,
+        "head_dim_h": con.head_dim_h,
+        "head_dim_w": con.head_dim_w,
+        "image_channels": con.image_channels,
     }
 
     model_ckpt = {
