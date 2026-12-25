@@ -49,7 +49,7 @@ class TrainRoot:
             validation=self.sampling,
             conn=conn,
         )
-        self.save   = RegularBackup(model_state=model_state, save_lock=save_lock)
+        self.save   = RegularBackup(model_state=model_state, save_lock=save_lock, record_path=self.record_path, record_db=self.record_db)
 
 
     @monitor_error("_build", stop_on_error=True, default=None)
@@ -98,15 +98,6 @@ class TrainRoot:
                 thread_group.join()
 
         log("All threads stopped. Uploading record DB.")
-        self.upload_record()
-
-    def upload_record(self):
-        self.record_db.close()
-
-        upload_meta(
-            repo_id=con.LOG_REPO_ID,
-            path=self.record_path,
-        )
 
     def start(self) -> None:
         log("Engine start")

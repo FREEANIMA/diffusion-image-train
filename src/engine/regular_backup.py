@@ -3,7 +3,7 @@ import gc
 import time
 
 from src.core import log, thread_start, con, monitor_error, STOP_EVENT, monitor
-from src.storage import (snapshot_checkpoint, model_save, upload_model,
+from src.storage import (snapshot_checkpoint, model_save, upload_model, upload_meta,
                          convert_ema_to_safetensors, SaveDeadlineExceeded)
 from src.schema import ModelState
 
@@ -19,11 +19,13 @@ class RegularBackup:
     # 다음 저장 시각 기준 이 시간(초) 전까지 model_save가 안 끝나면 취소
     CANCEL_MARGIN = 20 * 60
 
-    def __init__(self, model_state: ModelState, save_lock):
+    def __init__(self, model_state: ModelState, save_lock, record_path, record_db):
         self.model_state = model_state
         self.save_lock = save_lock
         self._cancelled = False
         self._stages: list[str] = []
+        self.record_path = record_path
+        self.record_db = record_db
 
     @staticmethod
     def _build_stages(ema: bool) -> list[str]:
@@ -124,7 +126,16 @@ class RegularBackup:
         log("upload " + " ".join(f"{k.removeprefix('upload ')}={v}" for k, v in results.items()))
         log("model_upload completed" if ok else "model_upload failed")
 
+        self.upload_record()
+        log("record data completed" if ok else "record data failed")
+
         return ok
+
+    def upload_record(self):
+        upload_meta(
+            repo_id=con.LOG_REPO_ID,
+            path=self.record_path,
+        )
 
     def backup_start(self):
         interval = con.model_save_time
@@ -168,6 +179,7 @@ class RegularBackup:
         monitor.saving = True
         monitor.next_save_at = None
         try:
+            self.record_db.close()
             self.save_checkpoint(
                 deadline=None,
                 ema_model_save=con.ema_model_save,
