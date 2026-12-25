@@ -8,7 +8,7 @@ class BatchMaker:
 
     def distribute(self, items: list[dict]) -> bool:
         batch = {
-            "image": torch.concat([item["image"] for item in items], dim=0),
+            "image": torch.concat([item["latent"] for item in items], dim=0),
             "filename": [item["filename"] for item in items],
             "prompts": [item["prompt"] for item in items],
             "H": items[0]["H"],
