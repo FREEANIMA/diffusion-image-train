@@ -77,6 +77,7 @@ class TrainEngine:
         monitor.train_state["N"]          = f"image token : {N}"
 
         train_one_step(model=self.model_state.model, train_input=train_input)
+        self.update_sql(filename)
 
         self.sample_count += batch["image"].shape[0]
 
@@ -129,8 +130,6 @@ class TrainEngine:
             else:
                 log(f"{self.model_state.accum_step} : grad_norm Nan")
 
-            self.update_sql(filename)
-            
         return True
     
     @monitor_stop("train_run")
