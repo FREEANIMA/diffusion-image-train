@@ -122,3 +122,21 @@ It is intended to help developers understand how Text-to-Image diffusion models 
 ---
 
 **Built for learning, experimentation, and understanding diffusion models.**
+
+## Contact
+
+For further information, technical inquiries, collaboration, or other questions regarding this project, please feel free to contact me via email.
+
+**Email:** [icarose135@gmail.com](mailto:icarose135@gmail.com)
+
+## Support the Project
+
+If you find this project useful and would like to support its development, consider supporting me on Ko-fi.
+
+Your support is greatly appreciated and helps make future development and open-source contributions possible.
+
+<a href="https://ko-fi.com/savana_ai">☕ Support me on Ko-fi</a>
+
+---
+
+Thank you for your interest and support!
