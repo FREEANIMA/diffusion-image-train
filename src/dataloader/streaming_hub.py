@@ -116,7 +116,7 @@ class StreamingDownload:
 
                     caption = f"{con.init_prompt}, Age Rating {age_rating} | {caption}"
 
-                    _, H, W = latent.shape
+                    _, _, H, W = latent.shape
                     latent = patchify2d(latent)       # B, C, H, W -> B, H*W, C
 
                     if latent.shape[2] != con.image_channels:
