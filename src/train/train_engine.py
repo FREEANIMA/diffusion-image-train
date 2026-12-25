@@ -71,8 +71,6 @@ class TrainEngine:
     def run_train(self, batch) -> bool:
         train_input, validation_input, filename = self.input_setting(batch)
 
-        print("1")
-        
         N = train_input.H * train_input.W
         monitor.train_state["image"]     = train_input.image.shape
         monitor.train_state["text_emb"]   = train_input.text_emb.shape
