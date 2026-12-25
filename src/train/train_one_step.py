@@ -45,8 +45,6 @@ def backward_step(loss_per_sample: torch.Tensor) -> None:
     loss_per_sample.sum().backward()
 
 def train_one_step(model:Model, train_input:TrainInput) -> None:
-    # train_one_step 첫 줄
-    print("step:", train_input.image.shape, train_input.H, train_input.W, train_input.text_emb.shape, flush=True)
     B, _, _ = train_input.image.shape
 
     x0 = train_input.image.float()
