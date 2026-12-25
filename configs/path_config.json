@@ -3,7 +3,7 @@
     "EMA_FILENAME" : "ema_model.pt",
     "SAFETENSORS_NAME" : "ema_model.safetensors",
 
-    "CKPT_REPO_ID" : "honghong3/TEXT2IMAGE",
+    "CKPT_REPO_ID" : "honghong3/TMP_MODEL",
     "CACH_REPO_ID" : "honghong3/IMAGE_CACH_NSFW",
     "META_REPO_ID" : "honghong3/IMAGE_NSFW",
     "LOG_REPO_ID"  : "honghong3/IMAGE_TRAIN_RECORD_DATA",
