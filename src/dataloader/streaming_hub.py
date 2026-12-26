@@ -1,11 +1,10 @@
 import tarfile
 import os
-from threading import Thread
+from threading import Thread, Lock
 from queue import Queue
-import requests
 import pandas as pd
-
-from huggingface_hub import HfApi, hf_hub_url, get_token
+import tempfile
+from huggingface_hub import HfApi, hf_hub_download
 from src.core import thread_start, put, con, q, STOP_EVENT, monitor_stop, get, log
 from src.storage import download_meta
 from src.network import patchify2d
@@ -14,7 +13,7 @@ import torch
 import io
 import json
 import random
-from threading import Thread, Lock
+
 
 # torch.save(
 # {
@@ -40,20 +39,6 @@ class StreamingDownload:
             ).fetchone()
 
         return result is not None and result[0] >= 1
-
-    def open_stream(self, tar: str):
-        url = hf_hub_url(
-            repo_id=con.CACH_REPO_ID,
-            filename=tar,
-            repo_type="dataset",
-        )
-        token = get_token()
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
-
-        r = requests.get(url, headers=headers, stream=True, timeout=(10, 60))
-        r.raise_for_status()
-
-        return r
 
     def load_metadata(self, tar_name: str) -> pd.DataFrame:
         stem = os.path.splitext(tar_name)[0]
@@ -99,11 +84,14 @@ class StreamingDownload:
         df = self.load_metadata(tar_name)
         caption_map = self.build_map(df)
 
-        r = self.open_stream(tar_name)
-        
-        try:
-            r.raw.decode_content = True
-            with tarfile.open(fileobj=r.raw, mode="r|") as tf:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tar_path = hf_hub_download(
+                repo_id=con.CACH_REPO_ID,
+                filename=tar_name,
+                repo_type="dataset",
+                local_dir=tmp_dir,
+            )
+            with tarfile.open(tar_path, mode="r:") as tf:
                 for member in tf:
                     if STOP_EVENT.is_set():
                         return False
@@ -120,8 +108,6 @@ class StreamingDownload:
                     data = torch.load(buf, map_location="cpu")
 
                     filename = data["meta"]["filename"]
-                    n = self.conn.execute("SELECT COUNT(*) FROM use_record").fetchone()[0]
-                    print("check:", repr(filename), "rows=", n, "dup=", self.dup_check(filename), flush=True)
                     
                     if self.dup_check(filename=filename):
                         log(f"dup: {filename}")
@@ -163,8 +149,6 @@ class StreamingDownload:
                     ):
                         return False
 
-        finally:
-            r.close()
 
         return True
 
