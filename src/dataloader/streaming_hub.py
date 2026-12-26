@@ -14,6 +14,7 @@ import torch
 import io
 import json
 import random
+from threading import Thread, Lock
 
 # torch.save(
 # {
@@ -28,12 +29,15 @@ class StreamingDownload:
     def __init__(self, conn):
         self.tar_q: Queue = Queue()
         self.conn = conn
+        self.db_lock = Lock()
+
 
     def dup_check(self, filename):
-        result = self.conn.execute(
-            "SELECT count FROM use_record WHERE filename = ?",
-            (filename,)
-        ).fetchone()
+        with self.db_lock:
+            result = self.conn.execute(
+                "SELECT count FROM use_record WHERE filename = ?",
+                (filename,)
+            ).fetchone()
 
         return result is not None and result[0] >= 1
 

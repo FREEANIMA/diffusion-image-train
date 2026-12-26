@@ -38,10 +38,9 @@ class TrainRoot:
 
         self.record_db = self.get_db()
         self.make_sql(self.record_db)
-        conn=self.get_db()
-
+        
         save_lock   = RLock()
-        self.stream = StreamingDownload(conn)
+        self.stream = StreamingDownload(self.get_db())
         self.batch  = BatchMaker()
         self.sampling = ImageSampling(model=model_state.model, external_model=external_model)
 
@@ -50,7 +49,7 @@ class TrainRoot:
             external_model=external_model,
             save_lock=save_lock,
             validation=self.sampling,
-            conn=conn,
+            conn=self.get_db(),
         )
         self.save   = RegularBackup(model_state=model_state, save_lock=save_lock, record_path=self.record_path, record_db=self.record_db)
 
